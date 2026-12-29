@@ -9,11 +9,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def split_text_by_articles(raw_documents: List[Document], law_name: str, category: str) -> List[Document]:
-    """
-    تقوم هذه الدالة بتجميع نص القانون ثم تقطيعه بناءً على المواد القانونية (المادة 1، المادة 2...)
-    مع حفظ البيانات الوصفية (Metadata) لكل مادة لضمان استرجاع دقيق.
-    """
-    # 1. تجميع كامل النص مع الحفاظ على رقم الصفحة الأصلي
+   
     full_text = ""
     for doc in raw_documents:
         full_text += f"\n{doc.page_content}"
