@@ -178,7 +178,7 @@ export default function Home() {
               <MessageSquare className="h-6 w-6" />
             </div>
             <h3 className="text-xl font-bold text-stone-700">
-              المستشار التفاعلي (الشات)
+              المستشار التفاعلي 
             </h3>
             <p className="text-slate-600 text-sm leading-relaxed">
               إجابة استشارية لحظية عن الأسئلة والقوانين والمواد الفقهية المعتمدة
