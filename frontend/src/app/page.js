@@ -157,7 +157,7 @@ export default function Home() {
       {/* (Services Section) */}
       <section
         id="services"
-        className="py-20 max-w-7xl mx-auto px-6 space-y-12"
+        className="py-20 max-w-7xl mx-auto px-6 space-y-12 mt-2"
       >
         <div className="text-center space-y-3">
           <span className="text-xs font-bold text-red-900 uppercase tracking-widest">
