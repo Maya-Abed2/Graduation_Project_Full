@@ -51,19 +51,14 @@ async def register(
 
         # تشفير كلمة المرور
         hashed_pwd = get_password_hash(password)
-        
-        # 🌟 تحديد حد التحليلات الأسبوعي للمتدرب (افتراضياً 4)
-        init_weekly_limit = 4 if role == "trainee" else (weekly_limit or 0)
-        init_used_analyses = 0 if role == "trainee" else (used_analyses or 0)
 
-        # إنشاء المستخدم الجديد
+        # إنشاء المستخدم الجديد (مع الحقول المتوافقة مع جدول User)
         new_user = User(
             username=username,
             email=email,
             hashed_password=hashed_pwd,
             role=role,
-            weekly_limit=init_weekly_limit,
-            used_analyses=init_used_analyses
+            weekly_analysis_count=0
         )
         
         db.add(new_user)

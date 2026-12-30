@@ -157,7 +157,7 @@ export default function Home() {
       {/* (Services Section) */}
       <section
         id="services"
-        className="py-20 max-w-7xl mx-auto px-6 space-y-12 mt-2"
+        className="py-20 max-w-7xl mx-auto px-6 space-y-12"
       >
         <div className="text-center space-y-3">
           <span className="text-xs font-bold text-red-900 uppercase tracking-widest">
@@ -178,7 +178,7 @@ export default function Home() {
               <MessageSquare className="h-6 w-6" />
             </div>
             <h3 className="text-xl font-bold text-stone-700">
-              المستشار التفاعلي 
+              المستشار التفاعلي (الشات)
             </h3>
             <p className="text-slate-600 text-sm leading-relaxed">
               إجابة استشارية لحظية عن الأسئلة والقوانين والمواد الفقهية المعتمدة
