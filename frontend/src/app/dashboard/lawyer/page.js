@@ -155,7 +155,7 @@ export default function LawyerCaseAnalysis() {
         </div>
 
         {/* 🌟 كارت العداد: يظهر فقط إذا كان المستخدم متدرباً (trainee) */}
-        {userRole === 'trainee' && (
+        {userRole === 'trainee' && usage.limit > 0 && (
           <div className="bg-red-50 border border-red-200 p-3.5 rounded-xl text-xs space-y-1.5 min-w-50">
             <div className="flex items-center justify-between text-stone-900 font-bold">
               <span>⏱️ الاستهلاك الأسبوعي:</span>
@@ -172,6 +172,13 @@ export default function LawyerCaseAnalysis() {
             <p className="text-[11px] text-stone-800 font-medium">
               متبقى لك {usage.remaining} تحليلات مجانية هذا الأسبوع.
             </p>
+          </div>
+        )}
+
+        {userRole === 'trainee' && usage.limit === 0 && (
+          <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-xs font-bold text-amber-800 flex items-center gap-1.5 min-w-50">
+            <span>👑</span>
+            <span>تحليلات غير محدودة (باقة مميزة)</span>
           </div>
         )}
       </div>

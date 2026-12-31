@@ -18,6 +18,11 @@ class User(Base):
     weekly_analysis_count = Column(Integer, default=0, nullable=False)
     last_reset_date = Column(DateTime, default=datetime.utcnow, nullable=False)
 
+    # 💳 باقة الاشتراك: 'free' أو 'premium'
+    plan = Column(String, default="free", nullable=False)
+    plan_activated_at = Column(DateTime, nullable=True)
+    payment_reference = Column(String, nullable=True)
+
     # علاقة السجلات التابعة للمستخدم
     histories = relationship("ChatHistory", back_populates="owner", cascade="all, delete-orphan")
 

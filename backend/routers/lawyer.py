@@ -39,8 +39,11 @@ def get_lawyer_usage_status(
             detail="هذه الخاصية مخصصة للمحامين والمتدربين فقط"
         )
 
-    # تحديد الحد الأسبوعي (4 للمتدرب، 0/غير محدود للمحامي)
-    limit = 4 if current_user.role == "trainee" else 0
+    # اشتراك الباقة المميزة يرفع الحد الأسبوعي
+    is_premium = (getattr(current_user, "plan", "free") or "free") == "premium"
+
+    # تحديد الحد الأسبوعي (4 للمتدرب، 0/غير محدود للمحامي أو المشترك المميز)
+    limit = 4 if (current_user.role == "trainee" and not is_premium) else 0
     used = current_user.weekly_analysis_count or 0
     remaining = max(0, limit - used) if limit > 0 else "غير محدود"
 
@@ -48,7 +51,8 @@ def get_lawyer_usage_status(
         "used": used,
         "limit": limit,
         "remaining": remaining,
-        "role": current_user.role
+        "role": current_user.role,
+        "plan": "premium" if is_premium else "free"
     }
 
 # ---------------------------------------------------------
@@ -68,8 +72,9 @@ async def analyze_case(
             detail="عذراً، تحليل القضايا المتقدم مخصص للمحامين والمتدربين فقط."
         )
 
-    # 🌟 2. التحقق من حد الاستهلاك للمتدربين
-    if current_user.role == "trainee" and (current_user.weekly_analysis_count or 0) >= 4:
+    # 🌟 2. التحقق من حد الاستهلاك للمتدربين (غير المشتركين بالباقة المميزة)
+    is_premium = (getattr(current_user, "plan", "free") or "free") == "premium"
+    if current_user.role == "trainee" and not is_premium and (current_user.weekly_analysis_count or 0) >= 4:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="لقد استنفدت الحد الأسبوعي المتاح لك (4 تحليلات أسبوعياً)."
@@ -120,8 +125,8 @@ async def analyze_case(
                 response_text=report
             )
 
-            # 🌟 زيادة عداد التحليلات للمتدرب
-            if current_user.role == "trainee":
+            # 🌟 زيادة عداد التحليلات للمتدرب غير المشترك بالباقة المميزة
+            if current_user.role == "trainee" and not is_premium:
                 current_user.weekly_analysis_count = (current_user.weekly_analysis_count or 0) + 1
 
             db.add(new_history_entry)

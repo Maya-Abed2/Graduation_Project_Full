@@ -177,6 +177,13 @@ function ChatBoxContent() {
       }
     } catch (err) {
       console.error("Chat Error:", err);
+      if (err?.status === 401) {
+        if (typeof window !== "undefined") {
+          localStorage.clear();
+          window.location.href = "/login";
+        }
+        return;
+      }
       const errorMessage = {
         // eslint-disable-next-line react-hooks/purity
         id: Date.now() + 1,

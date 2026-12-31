@@ -49,6 +49,7 @@ export default function LoginPage() {
       const userData = {
         username: data.username || username,
         role: userRole,
+        plan: data.plan || 'free',
         weekly_limit: data.weekly_limit ?? (userRole === 'trainee' ? 4 : 0),
         used_analyses: data.used_analyses ?? 0,
       };

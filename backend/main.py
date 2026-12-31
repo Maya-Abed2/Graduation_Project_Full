@@ -3,6 +3,23 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # استيراد الـ Routers الأساسية
 from routers import history, auth, chat, lawyer
+from database.session import Base, engine
+
+# إنشاء الجداول الناقصة (إن وُجدت قاعدة بيانات جديدة)
+Base.metadata.create_all(bind=engine)
+
+# ترحيل آمن لقاعدة البيانات الحالية: إضافة أعمدة باقة الاشتراك إن لم تكن موجودة
+with engine.begin() as conn:
+    existing_columns = {
+        row[1] for row in conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()
+    }
+    if existing_columns:
+        if "plan" not in existing_columns:
+            conn.exec_driver_sql("ALTER TABLE users ADD COLUMN plan VARCHAR NOT NULL DEFAULT 'free'")
+        if "plan_activated_at" not in existing_columns:
+            conn.exec_driver_sql("ALTER TABLE users ADD COLUMN plan_activated_at DATETIME")
+        if "payment_reference" not in existing_columns:
+            conn.exec_driver_sql("ALTER TABLE users ADD COLUMN payment_reference VARCHAR")
 
 # إنشاء تطبيق FastAPI
 app = FastAPI(
