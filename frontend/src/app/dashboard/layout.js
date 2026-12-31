@@ -213,7 +213,7 @@ export default function DashboardLayout({ children }) {
                 }`}
               >
                 <MessageSquare className="h-4 w-4" />
-                <span>المستشار القانوني (الشات)</span>
+                <span>المستشار القانوني </span>
               </Link>
 
               {/* 🌟 إظهار رابط تحليل القضايا للمحامي والمتدرب */}
