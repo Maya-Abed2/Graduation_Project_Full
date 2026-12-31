@@ -71,6 +71,7 @@ export const loginUser = async (username, password) => {
     const userData = {
       username: data.username,
       role: data.role,
+      plan: data.plan || 'free',
       weekly_limit: data.weekly_limit ?? (data.role === 'trainee' ? 4 : 0),
       used_analyses: data.used_analyses ?? 0,
     };
@@ -91,7 +92,9 @@ export const sendChatQuery = async (query) => {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || `خطأ في الطلب: ${response.status}`);
+    const error = new Error(errorData.detail || `خطأ في الطلب: ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
 
   return await response.json();

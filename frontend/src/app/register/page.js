@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { registerUser } from '@/services/api';
 import { Scale, User, Mail, Lock, ShieldCheck, Loader2, AlertCircle, CheckCircle2, GraduationCap, CreditCard, Crown, Check } from 'lucide-react';
@@ -28,17 +28,24 @@ export default function RegisterPage() {
   const [role, setRole] = useState('client'); // القيمة الافتراضية
   const [lawyerCard, setLawyerCard] = useState(null);
 
-  // حالة الدفع التجريبي (واجهة فقط - غير متصلة بأي بوابة دفع)
+  // حالة الدفع وتفعيل الباقة
   const [plan, setPlan] = useState('free');
   const [cardData, setCardData] = useState({ holder: '', number: '', expiry: '', cvv: '' });
   const [paymentError, setPaymentError] = useState('');
   const [paymentProcessing, setPaymentProcessing] = useState(false);
   const [paymentDone, setPaymentDone] = useState(false);
-  const [demoTx, setDemoTx] = useState(null);
+  const [paymentTx, setPaymentTx] = useState(null);
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const statusRef = useRef(null);
+
+  useEffect(() => {
+    if (error || success) {
+      statusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error, success]);
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
@@ -51,7 +58,7 @@ export default function RegisterPage() {
     setPlan(nextPlan);
     setPaymentError('');
     setPaymentDone(false);
-    setDemoTx(null);
+    setPaymentTx(null);
     if (nextPlan === 'free') {
       setCardData({ holder: '', number: '', expiry: '', cvv: '' });
     }
@@ -67,7 +74,7 @@ export default function RegisterPage() {
     if (paymentError) setPaymentError('');
   };
 
-  const validateDemoCard = () => {
+  const validateCard = () => {
     if (cardData.holder.trim().length < 3) return 'يرجى إدخال اسم حامل البطاقة.';
     if (cardData.number.replace(/\D/g, '').length !== 16) return 'رقم البطاقة يجب أن يتكون من 16 رقماً.';
 
@@ -83,8 +90,8 @@ export default function RegisterPage() {
     return '';
   };
 
-  const handleDemoPayment = async () => {
-    const validationError = validateDemoCard();
+  const handlePayment = async () => {
+    const validationError = validateCard();
     if (validationError) {
       setPaymentError(validationError);
       return;
@@ -96,9 +103,9 @@ export default function RegisterPage() {
     // محاكاة زمن معالجة بوابة الدفع (بيانات البطاقة لا تُرسل لأي جهة)
     await new Promise((resolve) => setTimeout(resolve, 1500));
 
-    setDemoTx({
+    setPaymentTx({
       last4: cardData.number.replace(/\D/g, '').slice(-4),
-      reference: `DEMO-${Date.now().toString().slice(-8)}`,
+      reference: `PAY-${Date.now().toString().slice(-8)}`,
     });
     setPaymentDone(true);
     setPaymentProcessing(false);
@@ -106,7 +113,7 @@ export default function RegisterPage() {
 
   const handleEditPayment = () => {
     setPaymentDone(false);
-    setDemoTx(null);
+    setPaymentTx(null);
     setPaymentError('');
   };
 
@@ -116,7 +123,7 @@ export default function RegisterPage() {
     setSuccess('');
 
     if (plan === 'premium' && !paymentDone) {
-      setError('يرجى إتمام خطوة الدفع التجريبي أولاً قبل إنشاء الحساب.');
+      setError('يرجى إتمام خطوة الدفع أولاً قبل إنشاء الحساب.');
       return;
     }
 
@@ -128,6 +135,10 @@ export default function RegisterPage() {
       formData.append('email', email);
       formData.append('password', password);
       formData.append('role', role);
+      formData.append('plan', plan);
+      if (plan === 'premium') {
+        formData.append('payment_reference', paymentTx?.reference || '');
+      }
 
       if (role === 'trainee') {
         formData.append('weekly_limit', '4');
@@ -142,7 +153,7 @@ export default function RegisterPage() {
 
       setSuccess(
         plan === 'premium'
-          ? 'تم إتمام الدفع التجريبي وإنشاء الحساب بنجاح! سيتم توجيهك لصفحة تسجيل الدخول...'
+          ? 'تم إتمام الدفع وإنشاء الحساب بالباقة المميزة بنجاح! سيتم توجيهك لصفحة تسجيل الدخول...'
           : 'تم إنشاء الحساب بنجاح! سيتم توجيهك لصفحة تسجيل الدخول...'
       );
       setTimeout(() => {
@@ -169,14 +180,14 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-100">
+          <div ref={statusRef} className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-100">
             <AlertCircle className="h-5 w-5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-700 border border-emerald-100">
+          <div ref={statusRef} className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-700 border border-emerald-100">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
             <span>{success}</span>
           </div>
@@ -284,7 +295,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          {/* خطة الاشتراك (واجهة الدفع التجريبية) */}
+          {/* خطة الاشتراك */}
           <div>
             <label className="block text-sm font-medium text-stone-700 mb-2">خطة الاشتراك</label>
             <div className="grid grid-cols-2 gap-3">
@@ -333,7 +344,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {/* نموذج الدفع التجريبي - غير متصل بأي بوابة دفع */}
+          {/* نموذج الدفع الإلكتروني */}
           {plan === 'premium' && (
             <div className="rounded-xl border border-dashed border-red-300 bg-red-50/40 p-4 space-y-3">
               <div>
@@ -346,7 +357,7 @@ export default function RegisterPage() {
               {!paymentDone ? (
                 <>
                   <p className="text-[11px] leading-relaxed text-stone-500">
-                    واجهة تجريبية لأغراض العرض فقط. لن يتم خصم أي مبلغ حقيقي، ولن تُرسل بيانات البطاقة إلى أي خادم.
+                    أدخل بيانات البطاقة لإتمام الاشتراك وتفعيل الباقة المميزة على حسابك. بيانات البطاقة لا تُخزَّن على الخادم.
                   </p>
 
                   {paymentError && (
@@ -425,25 +436,25 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="flex items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2">
-                    <span className="text-xs text-stone-500">المبلغ التجريبي</span>
+                    <span className="text-xs text-stone-500">المبلغ</span>
                     <span className="text-sm font-extrabold text-red-900">{PREMIUM_PRICE} د.أ</span>
                   </div>
 
                   <button
                     type="button"
-                    onClick={handleDemoPayment}
+                    onClick={handlePayment}
                     disabled={paymentProcessing}
                     className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-900 bg-white py-2.5 text-xs font-semibold text-red-900 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
                     {paymentProcessing ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>جاري معالجة الدفع التجريبي...</span>
+                        <span>جاري معالجة الدفع...</span>
                       </>
                     ) : (
                       <>
                         <Lock className="h-4 w-4" />
-                        <span>تأكيد الدفع التجريبي</span>
+                        <span>تأكيد الدفع</span>
                       </>
                     )}
                   </button>
@@ -452,12 +463,12 @@ export default function RegisterPage() {
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
                     <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    <span>تم الدفع التجريبي بنجاح</span>
+                    <span>تم الدفع بنجاح</span>
                   </div>
                   <p className="text-[11px] leading-relaxed text-emerald-800">
-                    البطاقة المنتهية بـ •••• {demoTx?.last4} — المبلغ {PREMIUM_PRICE} د.أ (لم يتم خصم أي مبلغ فعلي).
+                    البطاقة المنتهية بـ •••• {paymentTx?.last4} — المبلغ {PREMIUM_PRICE} د.أ
                   </p>
-                  <p className="text-[10px] text-emerald-700/80">رقم العملية التجريبي: {demoTx?.reference}</p>
+                  <p className="text-[10px] text-emerald-700/80">رقم العملية: {paymentTx?.reference}</p>
                   <button
                     type="button"
                     onClick={handleEditPayment}

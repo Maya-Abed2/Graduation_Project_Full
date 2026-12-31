@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Form, UploadFile, File
 from fastapi.security import OAuth2PasswordRequestForm
@@ -26,10 +27,25 @@ async def register(
     role: str = Form("client"),
     weekly_limit: Optional[int] = Form(None),
     used_analyses: Optional[int] = Form(None),
+    plan: str = Form("free"),
+    payment_reference: Optional[str] = Form(None),
     lawyer_card: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db)
 ):
     try:
+        plan = (plan or "free").strip().lower()
+        if plan not in ("free", "premium"):
+            raise HTTPException(
+                status_code=400,
+                detail="الباقة المحددة غير صحيحة"
+            )
+
+        if plan == "premium" and not (payment_reference and payment_reference.strip()):
+            raise HTTPException(
+                status_code=400,
+                detail="يتطلب الاشتراك في الباقة المميزة إتمام عملية الدفع أولاً"
+            )
+
         # التحقق من وجود المستخدم مسبقاً
         existing_user = db.query(User).filter(
             (User.username == username) | (User.email == email)
@@ -58,14 +74,21 @@ async def register(
             email=email,
             hashed_password=hashed_pwd,
             role=role,
-            weekly_analysis_count=0
+            weekly_analysis_count=0,
+            plan=plan,
+            plan_activated_at=datetime.utcnow() if plan == "premium" else None,
+            payment_reference=payment_reference.strip() if plan == "premium" else None,
         )
         
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
         
-        return {"message": "تم إنشاء الحساب بنجاح", "role": new_user.role}
+        return {
+            "message": "تم إنشاء الحساب بنجاح",
+            "role": new_user.role,
+            "plan": new_user.plan,
+        }
 
     except HTTPException as http_exc:
         raise http_exc
@@ -99,11 +122,15 @@ def login(
     access_token = create_access_token(data={"sub": user.username, "role": user.role})
     
     #  إرجاع بيانات الـ Role والحد الاستهلاكي مباشرة مع الـ Response
+    user_plan = getattr(user, "plan", "free") or "free"
+    is_premium = user_plan == "premium"
+
     return {
         "access_token": access_token,
         "token_type": "bearer",
         "role": user.role,
         "username": user.username,
-        "weekly_limit": getattr(user, 'weekly_limit', 4 if user.role == 'trainee' else 0),
+        "plan": user_plan,
+        "weekly_limit": 0 if is_premium else (4 if user.role == 'trainee' else 0),
         "used_analyses": getattr(user, 'used_analyses', 0)
     }

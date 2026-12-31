@@ -21,7 +21,7 @@ class ChatRequest(BaseModel):
     query: str
 
 @router.post("")
-async def chat_query(
+def chat_query(
     request: ChatRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)

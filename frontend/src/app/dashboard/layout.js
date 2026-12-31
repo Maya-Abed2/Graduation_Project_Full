@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { Scale, MessageSquare, FileSearch, LogOut, User, History, Clock, Trash2, Plus, GraduationCap } from 'lucide-react';
+import { Scale, MessageSquare, FileSearch, LogOut, User, History, Clock, Trash2, Plus, GraduationCap, Crown } from 'lucide-react';
 import Link from 'next/link';
 import { getHistory, getLawyerUsageStatus, deleteHistoryItem } from '@/services/api';
 import Image from 'next/image';
@@ -52,6 +52,16 @@ export default function DashboardLayout({ children }) {
       return localStorage.getItem('role') || 'client';
     }
     return 'client';
+  });
+
+  const [plan, setPlan] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        try { return JSON.parse(storedUser).plan || 'free'; } catch (e) {}
+      }
+    }
+    return 'free';
   });
 
   const [historyList, setHistoryList] = useState([]);
@@ -225,26 +235,33 @@ export default function DashboardLayout({ children }) {
 
           {/* 📊 شريط استهلاك الحد الأسبوعي (للمتدربين فقط) */}
           {role === 'trainee' && usageStatus && (
-            <div className="mb-4 p-3 bg-red-50/70 border border-red-200/60 rounded-xl shrink-0">
-              <div className="flex items-center justify-between mb-1.5 text-xs font-semibold text-red-900">
-                <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-red-900" />
-                  الاستهلاك الأسبوعي
-                </span>
-                <span className="bg-red-100 text-red-800 px-1.5 py-0.5 rounded text-[10px]">
-                  {usageStatus.used} / {usageStatus.limit}
-                </span>
+            usageStatus.limit > 0 ? (
+              <div className="mb-4 p-3 bg-red-50/70 border border-red-200/60 rounded-xl shrink-0">
+                <div className="flex items-center justify-between mb-1.5 text-xs font-semibold text-red-900">
+                  <span className="flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 text-red-900" />
+                    الاستهلاك الأسبوعي
+                  </span>
+                  <span className="bg-red-100 text-red-800 px-1.5 py-0.5 rounded text-[10px]">
+                    {usageStatus.used} / {usageStatus.limit}
+                  </span>
+                </div>
+                <div className="w-full bg-red-200/50 rounded-full h-1.5 overflow-hidden">
+                  <div 
+                    className="bg-red-900 h-1.5 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.min(100, (usageStatus.used / usageStatus.limit) * 100)}%` }}
+                  ></div>
+                </div>
+                <p className="text-[10px] text-stone-700 mt-1">
+                  متبقي لك {usageStatus.remaining} تحليلات مجانية هذا الأسبوع.
+                </p>
               </div>
-              <div className="w-full bg-red-200/50 rounded-full h-1.5 overflow-hidden">
-                <div 
-                  className="bg-red-900 h-1.5 rounded-full transition-all duration-300"
-                  style={{ width: `${Math.min(100, (usageStatus.used / usageStatus.limit) * 100)}%` }}
-                ></div>
+            ) : (
+              <div className="mb-4 p-3 bg-amber-50 border border-amber-200/70 rounded-xl shrink-0 flex items-center gap-2 text-xs font-semibold text-amber-800">
+                <Crown className="h-4 w-4 shrink-0" />
+                <span>تحليلات غير محدودة بفضل الباقة المميزة</span>
               </div>
-              <p className="text-[10px] text-stone-700 mt-1">
-                متبقي لك {usageStatus.remaining} تحليلات مجانية هذا الأسبوع.
-              </p>
-            </div>
+            )
           )}
 
           {/* 📜 قسم سجل المحادثات مع خيار الحذف */}
@@ -303,19 +320,27 @@ export default function DashboardLayout({ children }) {
             </div>
             <div className="overflow-hidden">
               <p className="text-xs font-bold text-stone-800 truncate">{username}</p>
-              <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-semibold mt-0.5 ${
-                role === 'lawyer' 
-                  ? 'bg-amber-100 text-amber-800' 
-                  : role === 'trainee'
-                  ? 'bg-purple-100 text-purple-800'
-                  : 'bg-blue-100 text-blue-800'
-              }`}>
-                {role === 'lawyer' 
-                  ? '⚖️ محامي ممارس' 
-                  : role === 'trainee' 
-                  ? '🎓 محامي متدرب' 
-                  : '👤 مستخدم عادي'}
-              </span>
+              <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                  role === 'lawyer' 
+                    ? 'bg-amber-100 text-amber-800' 
+                    : role === 'trainee'
+                    ? 'bg-purple-100 text-purple-800'
+                    : 'bg-blue-100 text-blue-800'
+                }`}>
+                  {role === 'lawyer' 
+                    ? '⚖️ محامي ممارس' 
+                    : role === 'trainee' 
+                    ? '🎓 محامي متدرب' 
+                    : '👤 مستخدم عادي'}
+                </span>
+                {plan === 'premium' && (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800">
+                    <Crown className="h-3 w-3" />
+                    باقة مميزة
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
