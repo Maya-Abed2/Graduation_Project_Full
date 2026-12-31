@@ -2,11 +2,22 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { Scale, MessageSquare, FileSearch, LogOut, User, History, Clock, Trash2, Plus, GraduationCap, Crown } from 'lucide-react';
+import {
+  MessageSquare,
+  FileSearch,
+  LogOut,
+  User,
+  History,
+  Clock,
+  Trash2,
+  Plus,
+  Crown,
+  Menu,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { getHistory, getLawyerUsageStatus, deleteHistoryItem } from '@/services/api';
 import Image from 'next/image';
-
 
 const emptySubscribe = () => () => {};
 function useIsMounted() {
@@ -22,14 +33,16 @@ export default function DashboardLayout({ children }) {
   const pathname = usePathname();
   const isMounted = useIsMounted();
 
-  const [token, setToken] = useState(() => {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const [token] = useState(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('token') || null;
     }
     return null;
   });
 
-  const [username, setUsername] = useState(() => {
+  const [username] = useState(() => {
     if (typeof window !== 'undefined') {
       const storedUser = localStorage.getItem('user');
       if (storedUser) {
@@ -40,7 +53,7 @@ export default function DashboardLayout({ children }) {
     return 'مستخدم';
   });
 
-  const [role, setRole] = useState(() => {
+  const [role] = useState(() => {
     if (typeof window !== 'undefined') {
       const storedUser = localStorage.getItem('user');
       if (storedUser) {
@@ -54,7 +67,7 @@ export default function DashboardLayout({ children }) {
     return 'client';
   });
 
-  const [plan, setPlan] = useState(() => {
+  const [plan] = useState(() => {
     if (typeof window !== 'undefined') {
       const storedUser = localStorage.getItem('user');
       if (storedUser) {
@@ -88,13 +101,12 @@ export default function DashboardLayout({ children }) {
         const data = await getHistory();
         if (isSubscribed) setHistoryList(data);
 
-        // 🌟 التعديل: جلب العداد للمتدرب فقط وليس للمحامي
         if (role === 'trainee') {
           const usage = await getLawyerUsageStatus();
           if (isSubscribed) setUsageStatus(usage);
         }
       } catch (err) {
-        console.error("خطأ في جلب البيانات:", err);
+        console.error('خطأ في جلب البيانات:', err);
       } finally {
         if (isSubscribed) setLoadingHistory(false);
       }
@@ -116,13 +128,12 @@ export default function DashboardLayout({ children }) {
         const data = await getHistory();
         setHistoryList(data);
 
-        // 🌟 التعديل: تحديث العداد للمتدرب فقط
         if (role === 'trainee') {
           const usage = await getLawyerUsageStatus();
           setUsageStatus(usage);
         }
       } catch (err) {
-        console.error("خطأ في تحديث السجل التلقائي:", err);
+        console.error('خطأ في تحديث السجل التلقائي:', err);
       }
     };
 
@@ -132,6 +143,7 @@ export default function DashboardLayout({ children }) {
 
   // 🆕 دالة البدء بمحادثة جديدة
   const handleNewChat = () => {
+    setIsSidebarOpen(false);
     router.push('/dashboard');
 
     if (typeof window !== 'undefined') {
@@ -143,7 +155,7 @@ export default function DashboardLayout({ children }) {
   const handleDeleteItem = async (e, id) => {
     e.stopPropagation();
 
-    if (!confirm('هل أنت تأكد من رغبتك في حذف هذا العنصر من السجل؟')) {
+    if (!confirm('هل أنت متأكد من رغبتك في حذف هذا العنصر من السجل؟')) {
       return;
     }
 
@@ -153,8 +165,8 @@ export default function DashboardLayout({ children }) {
       }
       setHistoryList((prevList) => prevList.filter((item) => item.id !== id));
     } catch (err) {
-      console.error("خطأ أثناء حذف العنصر:", err);
-      alert("تعذر حذف العنصر من السجل.");
+      console.error('خطأ أثناء حذف العنصر:', err);
+      alert('تعذر حذف العنصر من السجل.');
     }
   };
 
@@ -175,22 +187,62 @@ export default function DashboardLayout({ children }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-stone-50 text-stone-800" dir="rtl">
+    <div className="flex flex-col lg:flex-row min-h-screen bg-stone-50 text-stone-800" dir="rtl">
       
+      {/* 📱 شريط علوي للموبايل فقط (يظهر فيه زر القائمة) */}
+      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-white border-b border-stone-200 px-4 py-3 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => setIsSidebarOpen(true)}
+            className="p-2 rounded-lg text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+            aria-label="فتح القائمة"
+          >
+            <Menu className="h-6 w-6" />
+          </button>
+          <h2 className="font-bold text-stone-800 text-base">مساعدك القانوني</h2>
+        </div>
+
+        <Link href="/" className="rounded-lg bg-stone-50 p-1.5">
+          <Image src="/scale.png" alt="شعار المنصة" width={24} height={24} className="rounded" />
+        </Link>
+      </header>
+
+      {/* 🌑 خلفية مظللة عند فتح القائمة على الموبايل */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] lg:hidden transition-opacity"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
       {/* 📌 الشريط الجانبي (Sidebar) */}
-      <aside className="w-64 bg-white border-l border-stone-200 flex flex-col justify-between p-4 shadow-sm h-screen sticky top-0">
+      <aside
+        className={`fixed inset-y-0 right-0 z-50 w-72 lg:w-64 bg-white border-l border-stone-200 flex flex-col justify-between p-4 shadow-xl lg:shadow-sm h-screen lg:sticky lg:top-0 transform transition-transform duration-300 ease-in-out ${
+          isSidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+        }`}
+      >
         <div className="flex flex-col h-full overflow-hidden">
           
-          {/* شعار المنصة */}
-          <div className="flex items-center gap-3 px-3 py-4 border-b border-stone-100 mb-4 shrink-0">
-            <div className="rounded-xl bg-stone-50 p-2.5 text-blue-600">
-              <Link href="/">
-                <Image src="/scale.png" alt="شعار المنصة" width={28} height={28} className="rounded-lg" />
-              </Link>
+          {/* شعار المنصة + زر الإغلاق للموبايل */}
+          <div className="flex items-center justify-between px-3 py-4 border-b border-stone-100 mb-4 shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-stone-50 p-2.5 text-blue-600">
+                <Link href="/" onClick={() => setIsSidebarOpen(false)}>
+                  <Image src="/scale.png" alt="شعار المنصة" width={28} height={28} className="rounded-lg" />
+                </Link>
+              </div>
+              <div>
+                <h2 className="font-bold text-stone-800 text-base leading-tight">مساعدك القانوني</h2>
+              </div>
             </div>
-            <div>
-              <h2 className="font-bold text-stone-800 text-base leading-tight">مساعدك القانوني</h2>
-            </div>
+
+            <button
+              onClick={() => setIsSidebarOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-800 cursor-pointer"
+              aria-label="إغلاق القائمة"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
 
           {/* 🆕 زر محادثة جديدة وقائمة التنقل */}
@@ -206,6 +258,7 @@ export default function DashboardLayout({ children }) {
             <nav className="space-y-1.5">
               <Link
                 href="/dashboard"
+                onClick={() => setIsSidebarOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   pathname === '/dashboard'
                     ? 'bg-stone-50 text-stone-600 font-semibold'
@@ -213,13 +266,13 @@ export default function DashboardLayout({ children }) {
                 }`}
               >
                 <MessageSquare className="h-4 w-4" />
-                <span>المستشار القانوني </span>
+                <span>المستشار القانوني</span>
               </Link>
 
-              {/* 🌟 إظهار رابط تحليل القضايا للمحامي والمتدرب */}
               {(role === 'lawyer' || role === 'trainee') && (
                 <Link
                   href="/dashboard/lawyer"
+                  onClick={() => setIsSidebarOpen(false)}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                     pathname === '/dashboard/lawyer'
                       ? 'bg-stone-50 text-stone-600 font-semibold'
@@ -247,7 +300,7 @@ export default function DashboardLayout({ children }) {
                   </span>
                 </div>
                 <div className="w-full bg-red-200/50 rounded-full h-1.5 overflow-hidden">
-                  <div 
+                  <div
                     className="bg-red-900 h-1.5 rounded-full transition-all duration-300"
                     style={{ width: `${Math.min(100, (usageStatus.used / usageStatus.limit) * 100)}%` }}
                   ></div>
@@ -280,7 +333,10 @@ export default function DashboardLayout({ children }) {
                 {historyList.map((item) => (
                   <div
                     key={item.id}
-                    onClick={() => router.push(`/dashboard?history_id=${item.id}`)}
+                    onClick={() => {
+                      setIsSidebarOpen(false);
+                      router.push(`/dashboard?history_id=${item.id}`);
+                    }}
                     className="w-full text-right p-2 rounded-lg hover:bg-stone-100 transition-colors group flex items-center justify-between cursor-pointer relative"
                   >
                     <div className="flex items-start gap-2.5 overflow-hidden">
@@ -299,7 +355,7 @@ export default function DashboardLayout({ children }) {
 
                     <button
                       onClick={(e) => handleDeleteItem(e, item.id)}
-                      className="opacity-0 group-hover:opacity-100 text-stone-400 hover:text-red-500 p-1 rounded transition-opacity shrink-0"
+                      className="lg:opacity-0 group-hover:opacity-100 text-stone-400 hover:text-red-500 p-1 rounded transition-opacity shrink-0"
                       title="حذف من السجل"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -309,7 +365,6 @@ export default function DashboardLayout({ children }) {
               </div>
             )}
           </div>
-
         </div>
 
         {/* 🌟 كارت المستخدم */}
@@ -321,17 +376,19 @@ export default function DashboardLayout({ children }) {
             <div className="overflow-hidden">
               <p className="text-xs font-bold text-stone-800 truncate">{username}</p>
               <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                  role === 'lawyer' 
-                    ? 'bg-amber-100 text-amber-800' 
+                <span
+                  className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                    role === 'lawyer'
+                      ? 'bg-amber-100 text-amber-800'
+                      : role === 'trainee'
+                      ? 'bg-purple-100 text-purple-800'
+                      : 'bg-blue-100 text-blue-800'
+                  }`}
+                >
+                  {role === 'lawyer'
+                    ? '⚖️ محامي ممارس'
                     : role === 'trainee'
-                    ? 'bg-purple-100 text-purple-800'
-                    : 'bg-blue-100 text-blue-800'
-                }`}>
-                  {role === 'lawyer' 
-                    ? '⚖️ محامي ممارس' 
-                    : role === 'trainee' 
-                    ? '🎓 محامي متدرب' 
+                    ? '🎓 محامي متدرب'
                     : '👤 مستخدم عادي'}
                 </span>
                 {plan === 'premium' && (
@@ -355,26 +412,20 @@ export default function DashboardLayout({ children }) {
       </aside>
 
       {/* 📌 المحتوى الرئيسي */}
-     <main className="relative flex-1 overflow-y-auto p-8">
-  {/* خلفية الصورة */}
-  <div className="absolute inset-0 z-0">
-    <Image 
-      src="/law-school-time.jpg" 
-      alt="Main Background" 
-      fill
-      className="object-cover object-center filter grayscale contrast-125"
-      priority
-    />
-    {/* طبقة تظليل داكنة لضمان وضوح المحتوى بالداخل */}
-    <div className="absolute inset-0 bg-stone-950/85"></div>
-  </div>
+      <main className="relative flex-1 overflow-y-auto p-4 md:p-8">
+        <div className="absolute inset-0 z-0">
+          <Image
+            src="/law-school-time.jpg"
+            alt="Main Background"
+            fill
+            className="object-cover object-center filter grayscale contrast-125"
+            priority
+          />
+          <div className="absolute inset-0 bg-stone-950/85"></div>
+        </div>
 
-  {/* محتوى الصفحة الفعلي */}
-  <div className="relative z-10">
-    {children}
-  </div>
-</main>
-
+        <div className="relative z-10">{children}</div>
+      </main>
     </div>
   );
 }
