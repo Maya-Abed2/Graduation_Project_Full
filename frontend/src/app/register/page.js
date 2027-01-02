@@ -258,7 +258,7 @@ export default function RegisterPage() {
                 className="w-full rounded-lg border border-stone-200 py-2.5 pl-4 pr-10 text-sm bg-white outline-none transition-all focus:border-red-900 focus:ring-2 focus:ring-red-100 appearance-none"
               >
                 <option value="client">مستخدم عادي / طالب استشارة</option>
-                <option value="trainee">متدرب قانوني (4 تحليلات أسبوعية)</option>
+                <option value="trainee">متدرب قانوني </option>
                 <option value="lawyer">محامي ممارس</option>
               </select>
             </div>
